@@ -117,6 +117,8 @@ static void bt_device_off(struct bt_dev_data *pdata)
 				} else {
 					set_usb_bt_power(0);
 				}
+			} else {
+				set_usb_bt_power(0);
 			}
 			msleep(20);
 		}
@@ -178,6 +180,8 @@ static void bt_device_on(struct bt_dev_data *pdata)
 			} else {
 				set_usb_bt_power(0);
 			}
+		} else {
+			set_usb_bt_power(0);
 		}
 		msleep(200);
 	}
@@ -199,6 +203,8 @@ static void bt_device_on(struct bt_dev_data *pdata)
 		} else {
 			set_usb_bt_power(1);
 		}
+	} else {
+		set_usb_bt_power(1);
 	}
 	msleep(200);
 }
