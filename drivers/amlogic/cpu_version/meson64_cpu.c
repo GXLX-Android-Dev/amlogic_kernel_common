@@ -62,6 +62,19 @@ int arch_big_cpu(int cpu)
 EXPORT_SYMBOL(arch_big_cpu);
 
 static unsigned int cpu_version_init;
+static bool meson_cpu_gxlx;
+
+/*
+ * GXLX (S905L2) is a GXL-family SoC, but its major id 0x26 sorts after TXLX/AXG, so generation
+ * checks (cpu_after_eq(), get_cpu_type() >= ...) would pick code paths of later SoCs. Report
+ * the GXL major id and keep GXLX visible through is_meson_gxlx_cpu() for the blocks that
+ * really differ (see cpu_version.h).
+ */
+bool meson_cpu_is_gxlx(void)
+{
+	return meson_cpu_gxlx;
+}
+EXPORT_SYMBOL(meson_cpu_is_gxlx);
 int __init meson_cpu_version_init(void)
 {
 	unsigned int ver;
@@ -80,6 +93,13 @@ int __init meson_cpu_version_init(void)
 
 	meson_cpu_version[MESON_CPU_VERSION_LVL_MAJOR] =
 		readl(assist_hw_rev) >> 24;
+	if (meson_cpu_version[MESON_CPU_VERSION_LVL_MAJOR] ==
+	    MESON_CPU_MAJOR_ID_GXLX) {
+		meson_cpu_gxlx = true;
+		meson_cpu_version[MESON_CPU_VERSION_LVL_MAJOR] =
+			MESON_CPU_MAJOR_ID_GXL;
+		pr_info("Meson GXLX: GXL family\n");
+	}
 
 	ver = (readl(assist_hw_rev) >> 8) & 0xff;
 

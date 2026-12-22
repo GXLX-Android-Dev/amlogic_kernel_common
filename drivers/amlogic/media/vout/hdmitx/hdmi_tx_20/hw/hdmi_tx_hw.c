@@ -1400,31 +1400,18 @@ static void hdmi_tvenc_vesa_set(struct hdmitx_vidpara *param)
 	hd_write_reg(P_ENCP_DVI_VSO_BEGIN_EVN, vso_begin_evn);  /* 1692 */
 	hd_write_reg(P_ENCP_DVI_VSO_END_EVN, vso_begin_evn);  /* 1692 */
 
-	switch (param->VIC) {
-	case HDMIV_640x480p60hz:
-		hd_write_reg(P_VPU_HDMI_SETTING, (0 << 0) |
-				(0 << 1) |
-				(0 << 2) |
-				(0 << 3) |
-				(0 << 4) |
-				(4 << 5) |
-				(0 << 8) |
-				(0 << 12)
-		);
-		hd_set_reg_bits(P_VPU_HDMI_SETTING, 1, 1, 1);
-		break;
-	default:
-		hd_write_reg(P_VPU_HDMI_SETTING, (0 << 0) |
-				(0 << 1) | /* [	1] src_sel_encp */
-				(HSYNC_POLARITY << 2) |
-				(VSYNC_POLARITY << 3) |
-				(0 << 4) |
-				(4 << 5) |
-				(0 << 8) |
-				(0 << 12)
-		);
-		hd_set_reg_bits(P_VPU_HDMI_SETTING, 1, 1, 1);
-	}
+	/* sync polarity of the mode (VESA DMT: e.g. 1024x768 -/-,
+	 * 1280x1024 +/+, 1680x1050 -/+); 1 = active high
+	 */
+	hd_write_reg(P_VPU_HDMI_SETTING, (0 << 0) |
+			(0 << 1) | /* [	1] src_sel_encp */
+			(vtiming->hsync_polarity << 2) |
+			(vtiming->vsync_polarity << 3) |
+			(0 << 4) |
+			(4 << 5) |
+			(0 << 8) |
+			(0 << 12)
+	);
 	hd_set_reg_bits(P_VPU_HDMI_SETTING, 1, 1, 1);
 }
 

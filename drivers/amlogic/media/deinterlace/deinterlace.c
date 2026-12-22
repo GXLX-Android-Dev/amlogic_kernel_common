@@ -8791,7 +8791,7 @@ static int di_probe(struct platform_device *pdev)
 #endif
 	di_pr_info("%s allocate rdma channel %d.\n", __func__,
 		di_devp->rdma_handle);
-	if (cpu_after_eq(MESON_CPU_MAJOR_ID_TXL)) {
+	if (cpu_after_eq(MESON_CPU_MAJOR_ID_TXL) && !is_meson_gxlx_cpu()) {
 		di_get_vpu_clkb(&pdev->dev, di_devp);
 		#ifdef CLK_TREE_SUPPORT
 		clk_prepare_enable(di_devp->vpu_clkb);
@@ -8799,6 +8799,9 @@ static int di_probe(struct platform_device *pdev)
 		#else
 		aml_write_hiubus(HHI_VPU_CLKB_CNTL, 0x1000100);
 		#endif
+	} else if (is_meson_gxlx_cpu()) {
+		/* GXLX clock tree has no vpu_clkb_composite; use legacy gate */
+		aml_write_hiubus(HHI_VPU_CLKB_CNTL, 0x1000100);
 	}
 	di_devp->flags &= (~DI_SUSPEND_FLAG);
 	ret = of_property_read_u32(pdev->dev.of_node,

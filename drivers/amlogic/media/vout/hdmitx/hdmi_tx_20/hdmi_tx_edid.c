@@ -214,18 +214,23 @@ static void Edid_EstablishedTimings(struct rx_cap *prxcap, unsigned char *data)
 		store_vesa_idx(prxcap, HDMIV_1024x768p60hz);
 }
 
+/* Established Timings III (VESA E-EDID 1.4 table 3.29); the modes are the
+ * DMT ones without reduced blanking
+ */
 static void Edid_StandardTimingIII(struct rx_cap *prxcap, unsigned char *data)
 {
 	if (data[0] & (1 << 0))
 		store_vesa_idx(prxcap, HDMIV_1152x864p75hz);
 	if (data[1] & (1 << 6))
 		store_vesa_idx(prxcap, HDMIV_1280x768p60hz);
-	if (data[1] & (1 << 2))
+	if (data[1] & (1 << 3))
 		store_vesa_idx(prxcap, HDMIV_1280x960p60hz);
 	if (data[1] & (1 << 1))
 		store_vesa_idx(prxcap, HDMIV_1280x1024p60hz);
 	if (data[2] & (1 << 7))
 		store_vesa_idx(prxcap, HDMIV_1360x768p60hz);
+	if (data[2] & (1 << 5))
+		store_vesa_idx(prxcap, HDMIV_1440x900p60hz);
 	if (data[2] & (1 << 1))
 		store_vesa_idx(prxcap, HDMIV_1400x1050p60hz);
 	if (data[3] & (1 << 5))
@@ -2202,6 +2207,68 @@ static bool is_4k60_supported(struct rx_cap *prxcap)
 	return false;
 }
 
+/* VESA mode of the first detailed timing (the monitor's native mode) */
+static enum hdmi_vic pmt_vesa_vic = HDMI_Unknown;
+/* size and refresh rate of that timing when it is none of our modes (e.g.
+ * reduced blanking): the native mode is then our mode of that size and rate
+ * if the sink lists it too
+ */
+static unsigned int pmt_hactive, pmt_vactive, pmt_hz;
+/* max pixel clock of the display range limits descriptor, kHz (0: none) */
+static unsigned int range_max_pclk;
+
+/*
+ * A mode faster than the sink's range limits can not be shown, even if
+ * the sink lists it (an HDMI-VGA adapter lists 1080p for any monitor).
+ * HDMI 2.x sinks (HF-VSDB) are trusted as they are.
+ */
+static bool beyond_range_limits(struct rx_cap *prxcap, enum hdmi_vic vic)
+{
+	struct hdmi_format_para *para = hdmi_get_fmt_paras(vic);
+
+	if (!range_max_pclk || prxcap->Max_TMDS_Clock2 || !para)
+		return false;
+	return para->timing.pixel_freq > range_max_pclk;
+}
+
+/* a VESA mode the sink lists in its EDID (std/established/DTD timings) */
+static bool vesa_supported(struct rx_cap *prxcap, enum hdmi_vic vic)
+{
+	int i;
+
+	if (vic < HDMITX_VESA_OFFSET)
+		return false;
+	for (i = 0; i < VESA_MAX_TIMING && prxcap->vesa_timing[i]; i++)
+		if (prxcap->vesa_timing[i] == vic)
+			return true;
+	return false;
+}
+
+/* the sink's native VESA mode, for a sink without a native CEA mode */
+const char *hdmitx_edid_get_native_vesa(struct hdmitx_dev *hdev)
+{
+	struct rx_cap *prxcap = &hdev->rxcap;
+	struct hdmi_format_para *para;
+	int i;
+
+	if (pmt_vesa_vic != HDMI_Unknown) {
+		if (!vesa_supported(prxcap, pmt_vesa_vic) ||
+		    beyond_range_limits(prxcap, pmt_vesa_vic))
+			return NULL;
+		return hdmitx_edid_vic_to_string(pmt_vesa_vic);
+	}
+	for (i = 0; pmt_hz && i < VESA_MAX_TIMING && prxcap->vesa_timing[i];
+	     i++) {
+		para = hdmi_get_fmt_paras(prxcap->vesa_timing[i]);
+		if (para && para->timing.h_active == pmt_hactive &&
+		    para->timing.v_active == pmt_vactive &&
+		    para->timing.vsync == pmt_hz &&
+		    !beyond_range_limits(prxcap, para->vic))
+			return hdmitx_edid_vic_to_string(para->vic);
+	}
+	return NULL;
+}
+
 static void Edid_Descriptor_PMT(struct rx_cap *prxcap,
 				struct vesa_standard_timing *t,
 				unsigned char *data)
@@ -2218,8 +2285,19 @@ static void Edid_Descriptor_PMT(struct rx_cap *prxcap,
 		prxcap->native_VIC = para->vic;
 		pr_info("hdmitx: get PMT vic: %d\n", para->vic);
 	}
-	if (para && ((para->vic) >= HDMITX_VESA_OFFSET))
+	if (para && ((para->vic) >= HDMITX_VESA_OFFSET)) {
 		store_vesa_idx(prxcap, para->vic);
+		pmt_vesa_vic = para->vic;
+	}
+	if (!para && t->hactive && t->vactive) {
+		unsigned int total = (t->hactive + t->hblank) *
+			(t->vactive + t->vblank);
+
+		pmt_hactive = t->hactive;
+		pmt_vactive = t->vactive;
+		/* pixel clock in 10 kHz */
+		pmt_hz = (t->tmds_clk * 10000 + total / 2) / total;
+	}
 }
 
 static void Edid_Descriptor_PMT2(struct rx_cap *prxcap,
@@ -2531,6 +2609,8 @@ int hdmitx_edid_parse(struct hdmitx_dev *hdmitx_device)
 			Edid_StandardTimingIII(prxcap, &EDID_buf[idx[i] + 6]);
 			break;
 		case TAG_RANGE_LIMITS:
+			/* max pixel clock, in 10 MHz */
+			range_max_pclk = EDID_buf[idx[i] + 9] * 10000;
 			break;
 		case TAG_DISPLAY_PRODUCT_NAME_STRING:
 			Edid_ReceiverProductNameParse(prxcap,
@@ -2915,6 +2995,10 @@ enum hdmi_vic hdmitx_edid_get_VIC(struct hdmitx_dev *hdev,
 					break;
 			}
 			if (j >= prxcap->VIC_count)
+				vic = vesa_supported(prxcap, vic) ?
+					vic : HDMI_Unknown;
+			if (vic != HDMI_Unknown &&
+			    beyond_range_limits(prxcap, vic))
 				vic = HDMI_Unknown;
 		}
 	}
@@ -2950,6 +3034,11 @@ void hdmitx_edid_clear(struct hdmitx_dev *hdmitx_device)
 	struct rx_cap *prxcap = &hdmitx_device->rxcap;
 
 	memset(prxcap, 0, sizeof(struct rx_cap));
+	pmt_vesa_vic = HDMI_Unknown;
+	pmt_hactive = 0;
+	pmt_vactive = 0;
+	pmt_hz = 0;
+	range_max_pclk = 0;
 
 	/* Note: in most cases, we think that rx is tv and the default
 	 * IEEEOUI is HDMI Identifier

@@ -876,7 +876,7 @@ static struct hw_enc_clk_val_group setting_enc_clk_val_24[] = {
 		4897000, 2, 1, 1, VID_PLL_DIV_5, 2, 1, 1, -1},
 	{{HDMIV_1680x1050p60hz,
 	  HDMI_VIC_END},
-		1190000, 4, 1, 1, VID_PLL_DIV_5, 2, 1, 1, -1},
+		1462500, 4, 1, 1, VID_PLL_DIV_5, 2, 1, 1, -1},
 	{{HDMIV_1920x1200p60hz,
 	  HDMI_VIC_END},
 		1932500, 2, 1, 1, VID_PLL_DIV_5, 2, 1, 1, -1},
@@ -1025,6 +1025,7 @@ static struct hw_enc_clk_val_group setting_3dfp_enc_clk_val[] = {
 
 static void hdmitx_set_clk_(struct hdmitx_dev *hdev)
 {
+	unsigned int hpll;
 	int i = 0;
 	int j = 0;
 	struct hw_enc_clk_val_group *p_enc = NULL;
@@ -1102,7 +1103,18 @@ static void hdmitx_set_clk_(struct hdmitx_dev *hdev)
 	}
 next:
 	hdmitx_set_cts_sys_clk(hdev);
-	set_hpll_clk_out(p_enc[j].hpll_clk_out);
+	hpll = p_enc[j].hpll_clk_out;
+	/*
+	 * The VESA entries of the table give the PLL output after od1..od3
+	 * (as G12A wants it); the GXL/GXM PLL is set by its VCO frequency,
+	 * which is that value times the od dividers (e.g. 1280x1024:
+	 * 1080000 * 4 = 4320000). Below 2.9 GHz the VCO can not run, so such
+	 * a value can only be the divided one.
+	 */
+	if ((hdev->chip_type == MESON_CPU_ID_GXL ||
+	     hdev->chip_type == MESON_CPU_ID_GXM) && hpll < 2900000)
+		hpll *= p_enc[j].od1 * p_enc[j].od2 * p_enc[j].od3;
+	set_hpll_clk_out(hpll);
 	if ((cd == COLORDEPTH_24B) && (hdev->sspll))
 		set_hpll_sspll(vic);
 	set_hpll_od1(p_enc[j].od1);

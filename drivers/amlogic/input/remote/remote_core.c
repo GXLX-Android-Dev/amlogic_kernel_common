@@ -45,7 +45,11 @@
  *enable: 1
  */
 static bool remote_debug_enable;
-extern int ageing_test_flag;
+#ifdef CONFIG_KHADAS_MCU
+extern int ageing_test_flag;	/* Khadas MCU ageing test mutes the remote */
+#else
+#define ageing_test_flag 0
+#endif
 
 void remote_repeat(struct remote_dev *dev)
 {

@@ -24,8 +24,17 @@
 
 #include <linux/clk-provider.h>
 #include <linux/delay.h>
+#include <linux/amlogic/cpu_version.h>
+#include <linux/amlogic/iomap.h>
 
 #include "clkc.h"
+
+/*
+ * GXLX (S905L2): a new n2/sdm setting only reaches the MPLL output after its load bit is set in
+ * SAR_ADC_REG12 (cbus 0x21ac); until then the outputs stay at their ~248 MHz boot rate (audio
+ * then ran ~2x too fast). Same as Amlogic's 3.14 kernel. The SAR ADC driver does not use REG12.
+ */
+#define SAR_ADC_REG12	0x21ac
 /* #undef pr_debug */
 /* #define pr_debug pr_info */
 #define SDM_MAX 16384ULL
@@ -143,6 +152,9 @@ static int mpll_set_rate(struct clk_hw *hw, unsigned long rate,
 				0x1<<14, mpll->base + p->reg_off - 0x3c);
 		#endif
 		writel(reg, mpll->base + p->reg_off);
+		if (mpll->gxlx_load && is_meson_gxlx_cpu())
+			aml_write_cbus(SAR_ADC_REG12, aml_read_cbus(SAR_ADC_REG12)
+				| (1 << (mpll->gxlx_load - 1)));
 		/* mpll top misc for cpu after txlx */
 		if (mpll->top_misc_reg)
 			writel(readl(mpll->base

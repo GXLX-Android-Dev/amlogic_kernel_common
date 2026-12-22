@@ -2556,6 +2556,10 @@ static ssize_t show_disp_cap(struct device *dev,
 	enum hdmi_vic vic;
 	char mode_tmp[32];
 
+	/* a monitor without a native CEA mode: mark its native VESA mode */
+	if (!native_disp_mode || !strcmp(native_disp_mode, "invalid"))
+		native_disp_mode = hdmitx_edid_get_native_vesa(&hdmitx_device);
+
 	if (hdmitx_device.tv_no_edid) {
 		pos += snprintf(buf+pos, PAGE_SIZE, "null edid\n");
 	} else {

@@ -3542,7 +3542,10 @@ static struct meson_mmc_data mmc_data_gxlx = {
 	.sdmmc.ddr.core_phase = 2,
 	.sdmmc.hs2.core_phase = 2,
 	.sdmmc.hs4.tx_delay = 0,
-	.sdmmc.sd_hs.core_phase = 2,
+	/* S905L2 microSD: CRC errors with phase 2 in SD high-speed mode; the stock
+	 * GXLX U-Boot also runs this port with core phase 3.
+	 */
+	.sdmmc.sd_hs.core_phase = 3,
 	.sdmmc.sdr104.core_phase = 2,
 };
 static struct meson_mmc_data mmc_data_txhd = {

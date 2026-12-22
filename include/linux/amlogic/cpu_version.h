@@ -51,10 +51,16 @@ int  meson_cpu_version_init(void);
 #ifdef CONFIG_AMLOGIC_CPU_VERSION
 int get_meson_cpu_version(int level);
 int arch_big_cpu(int cpu);
+bool meson_cpu_is_gxlx(void);
 #else
 static inline int get_meson_cpu_version(int level)
 {
 	return -1;
+}
+
+static inline bool meson_cpu_is_gxlx(void)
+{
+	return false;
 }
 
 static inline int arch_big_cpu(int cpu)
@@ -167,9 +173,10 @@ static inline bool is_meson_axg_cpu(void)
 	return get_cpu_type() == MESON_CPU_MAJOR_ID_AXG;
 }
 
+/* GXLX reports the GXL major id (GXL family), see meson64_cpu.c */
 static inline bool is_meson_gxlx_cpu(void)
 {
-	return get_cpu_type() == MESON_CPU_MAJOR_ID_GXLX;
+	return meson_cpu_is_gxlx();
 }
 
 static inline bool is_meson_txhd_cpu(void)
@@ -203,6 +210,8 @@ static inline bool is_meson_tm2_cpu(void)
 
 static inline bool cpu_after_eq(unsigned int id)
 {
+	if (id == MESON_CPU_MAJOR_ID_GXLX && meson_cpu_is_gxlx())
+		return true;
 	return get_cpu_type() >= id;
 }
 

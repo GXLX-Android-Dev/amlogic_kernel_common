@@ -24,6 +24,15 @@
 #include "osd_drm.h"
 
 #define CANVAS_ALIGNED(x) (((x) + 63) & ~63)
+/*
+ * OSD2 is the mouse cursor plane. The Android hwcomposer copies the cursor
+ * image into it with a tight stride (width * 4) and ignores line_length, so a
+ * stride padded to 64 bytes shears every cursor whose width is not a multiple
+ * of 16 px (a 40 px arrow became a smeared blob). The canvas only needs
+ * 8-byte granularity.
+ */
+#define OSD_CANVAS_ALIGNED(index, x) \
+	((index) == OSD2 ? (((x) + 7) & ~7) : CANVAS_ALIGNED(x))
 #define MAX_HOLD_LINE     0x1f
 #define MIN_HOLD_LINE     0x04
 #define VIU1_DEFAULT_HOLD_LINE  0x04

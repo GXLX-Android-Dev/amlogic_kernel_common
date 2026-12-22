@@ -129,6 +129,7 @@ struct meson_clk_mpll {
 	u16 top_misc_reg; /*after txlx*/
 	u16 top_misc_bit;
 	u16 mpll_cntl0_reg;
+	u8 gxlx_load;	/* GXLX: 1 + bit in SAR_ADC_REG12 that loads n2/sdm, 0 = none */
 	spinlock_t *lock;
 };
 

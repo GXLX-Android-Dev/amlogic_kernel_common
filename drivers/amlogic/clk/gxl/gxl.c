@@ -422,6 +422,7 @@ static struct meson_clk_mpll gxl_mpll0 = {
 	},
 	.sdm_en = 15,
 	.en_dds = 14,
+	.gxlx_load = 1,
 	.lock = &clk_lock,
 	.hw.init = &(struct clk_init_data){
 		.name = "mpll0",
@@ -444,6 +445,7 @@ static struct meson_clk_mpll gxl_mpll1 = {
 	},
 	.sdm_en = 15,
 	.en_dds = 14,
+	.gxlx_load = 2,
 	.lock = &clk_lock,
 	.hw.init = &(struct clk_init_data){
 		.name = "mpll1",
@@ -466,6 +468,7 @@ static struct meson_clk_mpll gxl_mpll2 = {
 	},
 	.sdm_en = 15,
 	.en_dds = 14,
+	.gxlx_load = 3,
 	.lock = &clk_lock,
 	.hw.init = &(struct clk_init_data){
 		.name = "mpll2",
@@ -488,6 +491,7 @@ static struct meson_clk_mpll gxl_mpll3 = {
 	},
 	.sdm_en = 11,
 	.en_dds = 0,
+	.gxlx_load = 4,
 	.lock = &clk_lock,
 	.hw.init = &(struct clk_init_data){
 		.name = "mpll3",

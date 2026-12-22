@@ -663,6 +663,7 @@ extern void hdmitx_edid_ram_buffer_clear(struct hdmitx_dev *hdmitx_device);
 extern void hdmitx_edid_buf_compare_print(struct hdmitx_dev *hdmitx_device);
 
 extern const char *hdmitx_edid_get_native_VIC(struct hdmitx_dev *hdmitx_device);
+const char *hdmitx_edid_get_native_vesa(struct hdmitx_dev *hdev);
 
 /* VSIF: Vendor Specific InfoFrame
  * It has multiple purposes:

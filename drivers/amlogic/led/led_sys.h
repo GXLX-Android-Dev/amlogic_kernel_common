@@ -39,6 +39,14 @@ struct aml_sysled_dev {
 	struct aml_led_gpio d;
 	struct led_classdev cdev;
 	enum led_brightness new_brightness;
+	/*
+	 * bi-colour LED on one pin (DT "led_bicolor" = <colour at high level>, <colour at low
+	 * level>): cdev drives the pin high, cdev_low drives it low, both off = pin as input.
+	 */
+	bool bicolor;
+	struct led_classdev cdev_low;
+	enum led_brightness low_brightness;
+	char name_high[32], name_low[32];
 
 	struct work_struct work;
 	struct mutex lock;

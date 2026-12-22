@@ -157,6 +157,7 @@ char *lcd_mode_mode_to_str(int mode)
 	return lcd_mode_table[mode];
 }
 
+#ifdef CONFIG_KHADAS_TCA6408
 extern int tca6408_output_set_value(u8 value, u8 mask);
 int gpio_expander_direction_output(u8 index, u8 value)
 {
@@ -171,6 +172,12 @@ int gpio_expander_direction_output(u8 index, u8 value)
 
 	return tca6408_output_set_value(val, mask);
 }
+#else
+int gpio_expander_direction_output(u8 index, u8 value)
+{
+	return -ENODEV;		/* Khadas panel GPIO expander not built */
+}
+#endif
 
 /* **********************************
  * lcd gpio

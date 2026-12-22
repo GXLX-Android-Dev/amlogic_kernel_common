@@ -401,10 +401,9 @@ KBUILD_CFLAGS   := -Wall -Wundef -Wstrict-prototypes -Wno-trigraphs \
 		   -Werror \
 		   -std=gnu89 $(call cc-option,-fno-PIE)
 
-# re-define of __func__, __file__ to save rodata size
-AMLOGIC_KFLAGS 	:= -U__func__ -D__func__=__MY_FUNC__ \
-		   -U__FUNC__ -D__FUNC__=__MY_FUNC__ \
-		   -U__FILE__ -D__FILE__='"$(subst $(srctree)/,,$(<))"'
+# re-define of __file__ to save rodata size (__func__ stays the function name:
+# Amlogic's "__func__ = current pc" needed its vsprintf %s-to-symbol hack)
+AMLOGIC_KFLAGS 	:= -U__FILE__ -D__FILE__='"$(subst $(srctree)/,,$(<))"'
 export AMLOGIC_KFLAGS
 
 KBUILD_CPPFLAGS := -D__KERNEL__

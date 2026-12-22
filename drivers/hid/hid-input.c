@@ -70,6 +70,15 @@ static const struct {
 #define map_key_clear(c)	hid_map_usage_clear(hidinput, usage, &bit, \
 		&max, EV_KEY, (c))
 
+/*
+ * Report the right mouse button as BTN_SIDE ("back") while set. Android maps
+ * BTN_SIDE to BACK, so a TV box can switch the right button between BACK and
+ * a right click at run time.
+ */
+static bool right_button_back;
+module_param(right_button_back, bool, 0644);
+MODULE_PARM_DESC(right_button_back, "Report the right mouse button as BTN_SIDE (back)");
+
 static bool match_scancode(struct hid_usage *usage,
 			   unsigned int cur_idx, unsigned int scancode)
 {
@@ -544,7 +553,12 @@ static void hidinput_configure_usage(struct hid_input *hidinput, struct hid_fiel
 
 		switch (field->application) {
 		case HID_GD_MOUSE:
-		case HID_GD_POINTER:  code += BTN_MOUSE; break;
+		case HID_GD_POINTER:
+			code += BTN_MOUSE;
+			/* see right_button_back */
+			if (code == BTN_RIGHT)
+				__set_bit(BTN_SIDE, input->keybit);
+			break;
 		case HID_GD_JOYSTICK:
 				if (code <= 0xf)
 					code += BTN_JOYSTICK;
@@ -1192,6 +1206,19 @@ void hidinput_hid_event(struct hid_device *hid, struct hid_field *field, struct 
 	if (usage->type == EV_KEY &&
 	    (!test_bit(usage->code, input->key)) == value)
 		input_event(input, EV_MSC, MSC_SCAN, usage->hid);
+
+	if (usage->type == EV_KEY && usage->code == BTN_RIGHT &&
+	    test_bit(BTN_SIDE, input->keybit)) {
+		if (value) {
+			input_event(input, EV_KEY, right_button_back ?
+				    BTN_SIDE : BTN_RIGHT, value);
+		} else {
+			/* release both: the mode may change while pressed */
+			input_event(input, EV_KEY, BTN_RIGHT, 0);
+			input_event(input, EV_KEY, BTN_SIDE, 0);
+		}
+		return;
+	}
 
 	input_event(input, usage->type, usage->code, value);
 
